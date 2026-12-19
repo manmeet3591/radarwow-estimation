@@ -94,6 +94,8 @@ class RainRateKDP(Algorithm):
         k = np.clip(ds["KDP"].values.astype(float), 0, None)
         r = p["c"] * k ** p["d"]
         ok = np.isfinite(ds["KDP"].values) & below_melting_layer(ds, self.params["freezing_level_km"], ml_bottom_km=self.params.get("ml_bottom_km"))
+        if "PHASE_CONSISTENT" in ds:  # KDP comes from the same PHIDP: skip rays (or sweeps) whose phase is not rain
+            ok &= ds["PHASE_CONSISTENT"].values.astype(bool)[:, None]
         out = ds.copy()
         out["RATE_KDP"] = _rate(np.where(ok, r, np.nan), {"relation": f"R = {p['c']} KDP^{p['d']}", "source": p["source"]}, "rain rate from KDP")
         return out
